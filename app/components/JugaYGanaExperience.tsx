@@ -1031,7 +1031,7 @@ export function JugaYGanaExperience({ challengeSlug, circuitMemoryLogos, circuit
   const [logoMemoryItems, setLogoMemoryItems] = useState<MemoryItem[]>(() =>
     circuitGame === "memoria" && circuitMemoryLogos?.length
       ? shuffleArray([...circuitMemoryLogos]).slice(0, MIN_LOGO_MEMORY_ITEMS).map(logo => ({
-          id: logo.id, label: logo.name, imageUrl: logo.imageUrl, sourceLabel: "Comercio",
+          id: logo.id, label: logo.name, imageUrl: logo.imageUrl, sourceLabel: logo.kind === "comercio" ? "Comercio" : "Servicio",
         }))
       : []
   )

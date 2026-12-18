@@ -2286,7 +2286,7 @@ export function HomePage({
               <div>
                 <p className="text-xs font-semibold uppercase tracking-wider text-indigo-200">Entretenimiento</p>
                 <h2 className="mt-2 text-2xl font-black">Divertite en Varela</h2>
-                <p className="mt-2 text-sm leading-6 text-indigo-100">Elegí entre seis juegos, desde la sopa de letras hasta los penales.</p>
+                <p className="mt-2 text-sm leading-6 text-indigo-100">Elegí entre cinco juegos, desde la sopa de letras hasta los penales.</p>
               </div>
               <Link href="/entretenimiento" className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-white px-5 py-3 text-sm font-bold text-indigo-950 hover:bg-indigo-50">
                 Ver juegos<ArrowRight className="h-5 w-5" />

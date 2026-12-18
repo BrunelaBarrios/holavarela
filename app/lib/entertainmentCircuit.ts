@@ -2,7 +2,6 @@ export const CIRCUIT_GAMES = [
   { key: "sopa", label: "Sopa de letras" },
   { key: "memoria", label: "Memoria" },
   { key: "pelicula", label: "Películas" },
-  { key: "puzzle", label: "Puzzle" },
   { key: "laberinto", label: "Laberinto" },
   { key: "gol", label: "Penales" },
 ] as const

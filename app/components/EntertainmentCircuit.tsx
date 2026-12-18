@@ -5,7 +5,7 @@ import Link from "next/link"
 import dynamic from "next/dynamic"
 import { useEffect, useState } from "react"
 import { supabase } from "../supabase"
-import { choosePuzzleLogo, circuitScore, CIRCUIT_GAMES, DEFAULT_CIRCUIT_CONFIG, type CircuitConfig, type CircuitRun } from "../lib/entertainmentCircuit"
+import { circuitScore, CIRCUIT_GAMES, DEFAULT_CIRCUIT_CONFIG, type CircuitConfig, type CircuitRun } from "../lib/entertainmentCircuit"
 import { DEFAULT_GOAL_GAME_CONFIG } from "../lib/goalGame"
 import { CircuitRanking } from "./CircuitRanking"
 
@@ -14,9 +14,8 @@ const Goal = dynamic(() => import("./GoalGameExperience").then((module) => modul
 
 const guide = {
   sopa: ["🔤", "Encontrá las palabras ocultas.", "5 puntos por letra encontrada a tiempo, más los segundos que te sobren."],
-  memoria: ["🧠", "Encontrá los pares de logos de comercios.", "30 puntos más 1 por segundo restante y 1 por cada carácter del nombre de cada comercio."],
+  memoria: ["🧠", "Encontrá los pares de logos de comercios y servicios.", "30 puntos más 1 por segundo restante y 1 por cada carácter del nombre de cada pareja."],
   pelicula: ["🎬", "Adiviná el título letra por letra.", "40 puntos más 1 por carácter del título y 4 por cada fallo permitido que no uses."],
-  puzzle: ["🧩", "Deslizá las piezas hasta armar la imagen.", "35 puntos más el tiempo restante, 20 o 40 por dificultad y hasta 60 por usar menos movimientos."],
   laberinto: ["🌀", "Buscá el camino hasta la salida.", "35 puntos más los segundos restantes y hasta 50 por usar menos movimientos."],
   gol: ["⚽", "Pateá penales y superá al arquero.", "10 puntos por gol. Podés sumar hasta 1.000 puntos en esta etapa."],
 }
@@ -85,9 +84,9 @@ export function EntertainmentCircuit() {
       <header className="text-center">
         <p className="text-xs font-bold uppercase tracking-[0.2em] text-indigo-700">Entretenimiento</p>
         <h1 className="mt-2 text-4xl font-black tracking-tight text-slate-950">{config.title}</h1>
-        <p className="mt-3 text-slate-600">Sumá los puntos de los seis juegos para obtener tu puntaje final. Si omitís una etapa, suma 0.</p>
+        <p className="mt-3 text-slate-600">Sumá los puntos de los cinco juegos para obtener tu puntaje final. Si omitís una etapa, suma 0.</p>
       </header>
-      <ol className="my-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <ol className="my-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
         {games.map(({ key, label }, i) => {
           const [icon, goal, points] = guide[key]
           return <li key={key} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
@@ -123,9 +122,9 @@ export function EntertainmentCircuit() {
       <Link href="/" className="text-sm font-semibold text-indigo-700">← Inicio</Link>
       <h1 className="mt-5 text-3xl font-black text-slate-950">{config.title}</h1>
       <p className="mt-3 max-w-3xl leading-7 text-slate-600">Todos los juegos juntos, uno después del otro. Un puntaje final. Completá el recorrido y entrá al ranking del mes. Podés volver a jugar: cuenta tu mejor circuito completo.</p>
-      <ol aria-label="Progreso del circuito" className="my-6 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
+      <ol aria-label="Progreso del circuito" className="my-6 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
         {games.map((game, index) => <li key={game.key} aria-current={run && index === step ? "step" : undefined} className={`rounded-xl border p-3 text-sm ${run && index < step ? "border-emerald-200 bg-emerald-50 text-emerald-900" : run && index === step ? "border-indigo-400 bg-indigo-50 text-indigo-900" : "border-slate-200 bg-white text-slate-600"}`}>
-          <span aria-hidden="true" className="mb-3 block text-3xl">{{ sopa: "🔤", memoria: "🧠", pelicula: "🎬", puzzle: "🧩", laberinto: "🌀", gol: "⚽" }[game.key]}</span><span className="block font-semibold">{index + 1}. {game.label}</span>{run && index < step && <span>{run.scores[index]} pts</span>}
+          <span aria-hidden="true" className="mb-3 block text-3xl">{{ sopa: "🔤", memoria: "🧠", pelicula: "🎬", laberinto: "🌀", gol: "⚽" }[game.key]}</span><span className="block font-semibold">{index + 1}. {game.label}</span>{run && index < step && <span>{run.scores[index]} pts</span>}
         </li>)}
       </ol>
       {error && <p role="alert" className="mb-5 rounded-xl bg-amber-50 p-4 text-amber-900">{error}</p>}
@@ -135,7 +134,7 @@ export function EntertainmentCircuit() {
       </div> : <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-indigo-50 p-4 text-indigo-950"><p className="font-semibold">Juego {step + 1} de {games.length} · {currentGame?.label} · {total} puntos acumulados</p><button onClick={() => { setRun(null); setPendingScore(null) }} className="text-sm underline">Volver al inicio</button></div>}
       {run && !run.completed_at && pendingScore !== null && <div className="mt-6 rounded-2xl border border-emerald-200 bg-white p-6"><h2 className="text-xl font-bold">Juego terminado</h2><p className="mt-2 text-slate-600">{currentGame.key === "gol" ? Math.min(pendingScore, 100) * 10 : pendingScore} puntos para el circuito.</p><button disabled={busy} onClick={() => void send({ action: "step", runId: run.id, step, score: pendingScore })} className="mt-4 rounded-xl bg-indigo-700 px-5 py-3 font-semibold text-white disabled:opacity-50">{busy ? "Guardando…" : error ? "Reintentar guardado" : step === games.length - 1 ? "Guardar puntaje final" : "Guardar y jugar el siguiente"}</button></div>}
     </section>
-    {run && !run.completed_at && currentGame && pendingScore === null && (currentGame.key === "gol" ? <Goal key={`${run.id}-${step}`} config={{ ...DEFAULT_GOAL_GAME_CONFIG, activo: true }} initialRanking={[]} circuitName={run.nombre} onCircuitComplete={finishStep} /> : <Challenges key={`${run.id}-${step}`} circuitMemoryLogos={config.memoryLogos} circuitPuzzleLogo={choosePuzzleLogo(config.puzzleLogos || [], run.id)} circuitStep={step + 1} circuitGame={currentGame.key} onCircuitComplete={finishStep} />)}
+    {run && !run.completed_at && currentGame && pendingScore === null && (currentGame.key === "gol" ? <Goal key={`${run.id}-${step}`} config={{ ...DEFAULT_GOAL_GAME_CONFIG, activo: true }} initialRanking={[]} circuitName={run.nombre} onCircuitComplete={finishStep} /> : <Challenges key={`${run.id}-${step}`} circuitMemoryLogos={config.memoryLogos} circuitStep={step + 1} circuitGame={currentGame.key} onCircuitComplete={finishStep} />)}
     {configReady && <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6"><CircuitRanking key={run?.completed_at || "ranking"} /></div>}
   </>
 }
@@ -177,7 +176,7 @@ function GuestCircuit({ config, showRanking }: { config: CircuitConfig; showRank
     </section>
     {scores[game.key] === undefined && (game.key === "gol"
       ? <Goal config={{ ...DEFAULT_GOAL_GAME_CONFIG, activo: true }} initialRanking={[]} circuitName="Invitado" onCircuitComplete={finish} />
-      : <Challenges key={game.key} circuitMemoryLogos={config.memoryLogos} circuitPuzzleLogo={choosePuzzleLogo(config.puzzleLogos || [], "guest")} circuitGame={game.key} circuitStep={step + 1} onCircuitComplete={finish} />)}
+      : <Challenges key={game.key} circuitMemoryLogos={config.memoryLogos} circuitGame={game.key} circuitStep={step + 1} onCircuitComplete={finish} />)}
     {showRanking && <div className="mx-auto max-w-6xl px-4 py-8"><CircuitRanking /></div>}
   </main>
 }

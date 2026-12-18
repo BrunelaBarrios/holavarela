@@ -54,18 +54,18 @@ test('server chooses identity and score; client totals and user IDs are ignored'
     assert.equal(name, 'circuit_step_raw')
     assert.equal(args.p_user, 'real-user')
     assert.equal(args.p_score, 7)
-    assert.equal(args.p_step, 5)
-    return { data: [{ id: '11111111-1111-4111-8111-111111111111', user_id: 'real-user', scores: [0, 0, 0, 0, 0, 70] }] }
+    assert.equal(args.p_step, 4)
+    return { data: [{ id: '11111111-1111-4111-8111-111111111111', user_id: 'real-user', scores: [0, 0, 0, 0, 70] }] }
   } }
-  const response = await api(db).POST(request({ action: 'step', user_id: 'forged', total: 999999, runId: '11111111-1111-4111-8111-111111111111', step: 5, score: 7 }))
+  const response = await api(db).POST(request({ action: 'step', user_id: 'forged', total: 999999, runId: '11111111-1111-4111-8111-111111111111', step: 4, score: 7 }))
   assert.equal(response.status, 200)
   const body = await response.json()
   assert.ok(!('user_id' in body.run))
-  assert.deepEqual(body.run.scores, [0, 0, 0, 0, 0, 70])
+  assert.deepEqual(body.run.scores, [0, 0, 0, 0, 70])
 })
 test('invalid steps never reach the database', async () => {
   const db = { auth: { getUser: async () => ({ data: { user: { id: 'real-user' } } }) }, rpc: () => { throw new Error('Must not write') } }
-  for (const step of [-1, 6, 0.5, '2']) assert.equal((await api(db).POST(request({ action: 'step', runId: '11111111-1111-4111-8111-111111111111', step, score: 4 }))).status, 400)
+  for (const step of [-1, 5, 6, 0.5, '2']) assert.equal((await api(db).POST(request({ action: 'step', runId: '11111111-1111-4111-8111-111111111111', step, score: 4 }))).status, 400)
 })
 test('ranking errors stay retryable and never expose private database errors', async () => {
   const { GET } = api({ rpc: async () => ({ error: { message: 'secret internal detail' } }) })
@@ -76,8 +76,9 @@ test('ranking errors stay retryable and never expose private database errors', a
 })
 
 
-test('circuit order must contain all six games exactly once', () => {
+test('circuit order must contain all five games exactly once', () => {
   const keys = rules.CIRCUIT_GAMES.map((game) => game.key)
+  assert.deepEqual([...keys], ['sopa','memoria','pelicula','laberinto','gol'])
   assert.equal(rules.validCircuitOrder(keys), true)
   assert.equal(rules.validCircuitOrder([...keys].reverse()), true)
   for (const value of [[], null, keys.slice(1), [...keys, 'gol'], keys.map(() => 'gol'), [...keys.slice(0, 5), 'unknown']]) assert.equal(rules.validCircuitOrder(value), false)

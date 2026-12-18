@@ -2,14 +2,12 @@
 
 import { useEffect, useState } from "react"
 import Link from "next/link"
-import { CIRCUIT_GAMES, DEFAULT_CIRCUIT_CONFIG, type CircuitConfig, type PuzzleLogo } from "../../lib/entertainmentCircuit"
+import { CIRCUIT_GAMES, DEFAULT_CIRCUIT_CONFIG, type CircuitConfig } from "../../lib/entertainmentCircuit"
 import { postAdminAction } from "../lib/adminActions"
 import { AdminPageHeader } from "../components/AdminUI"
 
 export default function EntertainmentAdminPage() {
   const [config, setConfig] = useState<CircuitConfig>(DEFAULT_CIRCUIT_CONFIG)
-  const [logos, setLogos] = useState<PuzzleLogo[]>([])
-  const [logoSearch, setLogoSearch] = useState("")
   const [loaded, setLoaded] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
@@ -23,7 +21,7 @@ export default function EntertainmentAdminPage() {
     void fetch("/api/admin/entretenimiento", { cache: "no-store", signal: controller.signal }).then(async (response) => {
       const result = await response.json()
       if (!response.ok) throw new Error(result.error)
-      if (mounted) { setConfig(result.config); setLogos(result.logos || []); setLoaded(true) }
+      if (mounted) { setConfig(result.config); setLoaded(true) }
     }).catch((error) => { if (mounted) setError(error.message || "No se pudo cargar el circuito.") })
     .finally(() => window.clearTimeout(timeout))
     return () => { mounted = false; controller.abort(); window.clearTimeout(timeout) }
@@ -53,30 +51,13 @@ export default function EntertainmentAdminPage() {
           <label className="block text-sm font-semibold text-slate-700">Nombre del circuito<input required minLength={2} maxLength={80} value={config.title} onChange={(event) => { setConfig({ ...config, title: event.target.value }); setNotice("") }} className="mt-2 block w-full rounded-xl border p-3 sm:w-96" /></label>
           <label className="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" checked={config.active} onChange={(event) => { setConfig({ ...config, active: event.target.checked }); setNotice("") }} />Aceptar nuevos intentos</label>
         </div>
-        <div><h2 className="text-xl font-bold">Orden de los juegos</h2><p className="mt-2 text-sm leading-6 text-slate-600">Se juegan consecutivamente. Mové las etapas hacia arriba o abajo para armar el recorrido. Todos completan los mismos seis juegos y compiten en un único ranking.</p></div>
+        <div><h2 className="text-xl font-bold">Orden de los juegos</h2><p className="mt-2 text-sm leading-6 text-slate-600">Se juegan consecutivamente. Mové las etapas hacia arriba o abajo para armar el recorrido. Todos completan los mismos cinco juegos y compiten en un único ranking.</p></div>
         <ol className="space-y-3">{config.games.map((key, index) => <li key={key} className="flex items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4">
           <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-indigo-100 font-bold text-indigo-800">{index + 1}</span>
           <div className="min-w-0 flex-1"><h3 className="font-semibold">{CIRCUIT_GAMES.find((game) => game.key === key)?.label}</h3><p className="text-xs text-slate-500">{key === "gol" ? "10 puntos por gol · hasta 1.000 puntos" : "Suma los puntos obtenidos en el desafío"}</p></div>
           <button type="button" disabled={index === 0} onClick={() => move(index, -1)} aria-label={`Subir ${key}`} className="rounded-lg border bg-white px-3 py-2 disabled:opacity-30">↑</button>
           <button type="button" disabled={index === config.games.length - 1} onClick={() => move(index, 1)} aria-label={`Bajar ${key}`} className="rounded-lg border bg-white px-3 py-2 disabled:opacity-30">↓</button>
         </li>)}</ol>
-        <section className="space-y-4 border-t border-slate-200 pt-6">
-          <h2 className="text-xl font-bold">Logos para el puzzle</h2>
-          <p className="text-sm text-slate-600">Elegí logos de comercios y servicios publicados. Cada intento usa uno al azar y muestra su nombre. Sin selección se usa el logo de Hola Varela.</p>
-          <label className="block text-sm font-semibold">Buscar comercio o servicio<input type="search" value={logoSearch} onChange={(event) => setLogoSearch(event.target.value)} placeholder="Nombre del comercio o servicio" className="mt-2 block w-full rounded-xl border p-3" /></label>
-          <p className="text-sm text-slate-500">{config.puzzle_profiles.length} seleccionados (máximo 100)</p>
-          {config.puzzle_profiles.filter((id) => !logos.some((logo) => logo.id === id)).map((id) => <div key={id} className="flex items-center justify-between rounded-lg bg-amber-50 p-3 text-sm text-amber-900"><span>Logo no disponible: {id}</span><button type="button" onClick={() => { setConfig({ ...config, puzzle_profiles: config.puzzle_profiles.filter((value) => value !== id) }); setNotice("") }} className="underline">Quitar</button></div>)}
-          <div className="grid max-h-80 gap-3 overflow-y-auto sm:grid-cols-2">
-            {logos.filter((logo) => logo.name.toLocaleLowerCase('es').includes(logoSearch.trim().toLocaleLowerCase('es'))).map((logo) => <label key={logo.id} className="flex cursor-pointer items-center gap-3 rounded-xl border p-3">
-              <input type="checkbox" checked={config.puzzle_profiles.includes(logo.id)} disabled={!config.puzzle_profiles.includes(logo.id) && config.puzzle_profiles.length >= 100} onChange={(event) => { setConfig({ ...config, puzzle_profiles: event.target.checked ? [...config.puzzle_profiles, logo.id] : config.puzzle_profiles.filter((id) => id !== logo.id) }); setNotice("") }} />
-              {/* User-selected public logos retain their original aspect ratio. */}
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={logo.imageUrl} alt="" loading="lazy" className="h-14 w-14 rounded-lg bg-slate-50 object-contain" />
-              <span><span className="block text-sm font-semibold">{logo.name}</span><span className="text-xs capitalize text-slate-500">{logo.kind}</span></span>
-            </label>)}
-          </div>
-          {!logos.some((logo) => logo.name.toLocaleLowerCase('es').includes(logoSearch.trim().toLocaleLowerCase('es'))) && <p className="text-sm text-slate-500">No hay logos publicados que coincidan con la búsqueda.</p>}
-        </section>
         <p className="text-sm text-slate-500">Los intentos que ya empezaron conservan su orden. Pausar impide comenzar nuevos intentos, pero permite terminar los que están en curso.</p>
         <button className="rounded-xl bg-indigo-700 px-5 py-3 font-semibold text-white">{busy ? "Guardando…" : "Guardar circuito"}</button>
       </fieldset>
