@@ -46,7 +46,7 @@ export function PublicHeader({
           <div className="flex items-center justify-between py-4">
             <Link
               href="/"
-              className="flex items-center gap-3"
+              className="relative flex items-center gap-3"
               onClick={() => setIsMobileMenuOpen(false)}
             >
               <Image
@@ -57,6 +57,14 @@ export function PublicHeader({
                 priority
                 className="h-10 w-auto"
               />
+              <svg aria-hidden="true" viewBox="0 0 32 24" className="pointer-events-none absolute -left-1.5 -top-2 w-7 -rotate-12 drop-shadow-sm">
+                <path fill="#dc253f" d="M8 18Q10 7 16 2Q10 1 4 12Q3 2 14 1Q24 -1 29 18Z" />
+                <path fill="#ff5361" d="M13 14Q14 7 19 4L17 13Z" />
+                <g fill="white" stroke="#dce4ed">
+                  <rect x="6" y="15" width="25" height="7" rx="3.5" />
+                  <circle cx="4.5" cy="12" r="4" />
+                </g>
+              </svg>
               <span className="text-[20px] font-semibold tracking-tight text-slate-950">
                 Hola Varela!
               </span>

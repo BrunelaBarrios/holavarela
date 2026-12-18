@@ -2069,6 +2069,7 @@ export function HomePage({
       </aside>
 
       <section id="inicio" className="relative z-20 isolate overflow-visible bg-slate-900">
+        <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-14 bg-[url('/luces-navidad.svg')] bg-top bg-repeat-x bg-size-[240px_42px] sm:bg-size-[320px_56px]" />
         {sobreVarela.imagen_url ? (
           <OptimizedImage
             src={sobreVarela.imagen_url}
