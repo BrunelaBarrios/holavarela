@@ -15,8 +15,6 @@ export const CONTENT_VISIT_SECTIONS = [
 
 const CONTENT_VISITS_BROWSER_KEY = "hola-varela-content-visits-browser"
 const CONTENT_VISITS_SESSION_PREFIX = "hola-varela-content-visit"
-const SITE_VISITS_SESSION_PREFIX = "hola-varela-site-visit"
-const SITE_VISITS_DAILY_PREFIX = "hola-varela-site-visit-day"
 
 export type ContentVisitSection = (typeof CONTENT_VISIT_SECTIONS)[number]
 
@@ -107,31 +105,25 @@ export const recordSiteVisit = async (pageId: string, pageTitle?: string | null)
     page_id: pageId,
     page_title: pageTitle,
   })
+}
 
-  const browserKey = getContentVisitsBrowserKey()
-  if (!browserKey) return
-
-  const sessionKey = `${SITE_VISITS_SESSION_PREFIX}:${pageId}`
-  if (window.sessionStorage.getItem(sessionKey)) return
-
-  window.sessionStorage.setItem(sessionKey, "1")
-
-  const todayKey = new Date().toISOString().slice(0, 10)
-  const dailyKey = `${SITE_VISITS_DAILY_PREFIX}:${pageId}`
-  if (window.localStorage.getItem(dailyKey) === todayKey) return
-
-  window.localStorage.setItem(dailyKey, todayKey)
-
-  const { error } = await supabase.from("content_visits").insert([
-    {
-      section: "site_pages",
-      item_id: pageId,
-      item_title: pageTitle || null,
-      browser_key: browserKey,
-    },
-  ])
-
-  if (error) {
-    console.error("No se pudo registrar la visita de la página:", error)
+export const recordSiteEntry = async (pathname: string) => {
+  if (typeof window === "undefined") return
+  try {
+    let browserKey: string
+    try {
+      browserKey = getContentVisitsBrowserKey()
+    } catch {
+      browserKey = createBrowserKey()
+    }
+    const response = await fetch("/api/metricas/visitas", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ pathname, browserKey }),
+      keepalive: true,
+    })
+    if (!response.ok) throw new Error("No se pudo guardar la visita.")
+  } catch (error) {
+    console.error("No se pudo registrar el ingreso al sitio:", error)
   }
 }

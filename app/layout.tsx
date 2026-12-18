@@ -2,6 +2,7 @@ import type { Metadata } from "next"
 import { Analytics } from "@vercel/analytics/next"
 import { SpeedInsights } from "@vercel/speed-insights/next"
 import "./globals.css"
+import { SiteVisitTracker } from "./components/SiteVisitTracker"
 import { AnalyticsScripts } from "./components/AnalyticsScripts"
 import { JsonLd } from "./components/JsonLd"
 import { buildOrganizationSchema, buildWebsiteSchema } from "./lib/schema"
@@ -25,6 +26,7 @@ export default function RootLayout({
     <html lang="es">
       <body>
         {children}
+        <SiteVisitTracker />
         <JsonLd data={[buildWebsiteSchema(), buildOrganizationSchema()]} />
         <AnalyticsScripts />
         <Analytics />

@@ -54,9 +54,11 @@ export function GoalGameExperience({
   initialRanking,
   circuitName,
   onCircuitComplete,
+  finalStep = true,
 }: {
   config: GoalGameConfig
   circuitName?: string
+  finalStep?: boolean
   onCircuitComplete?: (points: number) => void
   initialRanking: GoalGameRankingEntry[]
 }) {
@@ -314,7 +316,7 @@ export function GoalGameExperience({
                     className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-emerald-400 px-5 py-4 text-base font-black text-emerald-950 transition hover:bg-emerald-300 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
                   >
                     <RotateCcw className="h-5 w-5" />
-                    {onCircuitComplete ? "Finalizar circuito" : "Jugar otra vez"}
+                    {onCircuitComplete ? (finalStep ? "Finalizar circuito" : "Siguiente") : "Jugar otra vez"}
                   </button>
                 ) : null}
               </div>

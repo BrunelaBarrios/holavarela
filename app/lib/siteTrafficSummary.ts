@@ -2,6 +2,8 @@ export type SiteTrafficSnapshot = {
   configured: boolean
   visitors: number | null
   pageViews: number | null
+  gamesVisitors?: number | null
+  gamesViews?: number | null
   periodLabel: string
   periodStart: string | null
   periodEnd: string | null

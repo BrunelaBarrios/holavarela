@@ -26,23 +26,41 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   try {
     const token = request.headers.get("authorization")?.replace(/^Bearer /, "")
-    if (!token) return json({ error: "Ingresá a tu cuenta para jugar el circuito." }, 401)
     const db = getSupabaseAdmin()
-    const { data, error: authError } = await db.auth.getUser(token)
-    if (authError || !data.user) return json({ error: "Tu sesión venció. Volvé a ingresar." }, 401)
+    let userId: string | undefined
+    if (token) {
+      const { data, error } = await db.auth.getUser(token)
+      if (error || !data.user) return json({ error: "Tu sesión venció. Volvé a ingresar." }, 401)
+      userId = data.user.id
+    }
+    const guest = request.headers.get("cookie")?.match(/(?:^|; *)hv_circuit=([a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12})(?:;|$)/i)?.[1]
+    if (!request.headers.get("content-type")?.startsWith("application/json")) return json({ error: "Formato inválido." }, 415)
     const body = await request.json().catch(() => null)
     if (!body || typeof body !== "object") return json({ error: "Solicitud inválida." }, 400)
     if (body.action === "start") {
       const name = typeof body.name === "string" ? body.name.replace(/\s+/g, " ").trim() : ""
       if (name.length < 2 || name.length > 30) return json({ error: "Elegí un nombre público de 2 a 30 caracteres." }, 400)
-      const result = await db.rpc("circuit_start", { p_user: data.user.id, p_name: name })
+      const guestId = guest || crypto.randomUUID()
+      const result = userId
+        ? await db.rpc("circuit_start", { p_user: userId, p_name: name })
+        : await db.rpc("circuit_guest", { p_guest: guestId, p_name: name, p_run: null, p_step: null, p_score: null })
+      if (result.error?.code === "P0001") return json({ error: "El circuito está pausado." }, 409)
       if (result.error) throw result.error
-      return runResponse(result.data)
+      const response = runResponse(result.data)
+      if (!userId) {
+        const secure = new URL(request.url).protocol === "https:" ? "; Secure" : ""
+        response.headers.append("Set-Cookie", "hv_circuit=" + guestId + "; Path=/api/entretenimiento; HttpOnly; SameSite=Lax; Max-Age=31536000" + secure)
+      }
+      return response
     }
     if (body.action !== "step" || !Number.isInteger(body.step) || body.step < 0 || body.step >= CIRCUIT_GAMES.length || typeof body.runId !== "string" || !/^[0-9a-f-]{36}$/i.test(body.runId)) return json({ error: "Paso inválido." }, 400)
     let score: number
     try { score = circuitScore("sopa", body.score) } catch { return json({ error: "Puntaje inválido." }, 400) }
-    const result = await db.rpc("circuit_step_raw", { p_user: data.user.id, p_run: body.runId, p_step: body.step, p_score: score })
+    if (!userId && !guest) return json({ error: "Activá las cookies para guardar la partida en este navegador." }, 401)
+    const args = { p_run: body.runId, p_step: body.step, p_score: score }
+    const result = userId
+      ? await db.rpc("circuit_step_raw", { ...args, p_user: userId })
+      : await db.rpc("circuit_guest", { ...args, p_guest: guest, p_name: null })
     if (result.error?.code === "P0001") return json({ error: "El circuito venció o el paso no corresponde. Volvé al inicio para retomar." }, 409)
     if (result.error) throw result.error
     return runResponse(result.data)

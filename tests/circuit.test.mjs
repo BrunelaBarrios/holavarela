@@ -8,7 +8,7 @@ function load(path, mocks = {}) {
   const source = readFileSync(new URL(path, import.meta.url), 'utf8')
   const code = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText
   const exports = {}
-  vm.runInNewContext(code, { exports, URL, require: (name) => { if (!(name in mocks)) throw new Error(name); return mocks[name] } })
+  vm.runInNewContext(code, { exports, crypto, URL, require: (name) => { if (!(name in mocks)) throw new Error(name); return mocks[name] } })
   return exports
 }
 const rules = load('../app/lib/entertainmentCircuit.ts')
@@ -45,9 +45,27 @@ function api(db) {
   })
 }
 const request = (body, token = 'valid') => new Request('https://example.test/api/entretenimiento/circuito', { method: 'POST', headers: token ? { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' } : {}, body: JSON.stringify(body) })
-test('unauthenticated players cannot submit results', async () => {
-  const { POST } = api({})
-  assert.equal((await POST(request({ action: 'start', name: 'Player' }, ''))).status, 401)
+test('guest gets an HttpOnly cookie and cannot choose an identity in the body', async () => {
+  let owner
+  const id = '11111111-1111-4111-8111-111111111111'
+  const { POST } = api({ rpc: async (fn, args) => {
+    assert.equal(fn, 'circuit_guest')
+    if (args.p_run === null) owner = args.p_guest
+    else assert.equal(args.p_guest, owner)
+    return { data: { id, guest_id: owner, scores: [] } }
+  } })
+  const guestRequest = body => new Request('https://example.test/api/entretenimiento/circuito', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
+  })
+  const response = await POST(guestRequest({ action: 'start', name: 'Player' }))
+  assert.equal(response.status, 200)
+  const cookie = response.headers.get('set-cookie')
+  assert.match(cookie, /HttpOnly.*Secure/)
+  assert.ok(!(await response.text()).includes(owner))
+  const step = guestRequest({ action: 'step', runId: id, step: 0, score: 33, guest_id: 'forged' })
+  assert.equal((await POST(step.clone())).status, 401)
+  step.headers.set('cookie', cookie.split(';')[0])
+  assert.equal((await POST(step)).status, 200)
 })
 test('server chooses identity and score; client totals and user IDs are ignored', async () => {
   const db = { auth: { getUser: async () => ({ data: { user: { id: 'real-user' } } }) }, rpc: async (name, args) => {
