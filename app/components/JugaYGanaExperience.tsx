@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useRef, useState } from "react"
+import { nextVariant, rememberVariant } from "../lib/circuitVariants"
 import {
   ArrowLeft,
   ArrowDown,
@@ -997,11 +998,15 @@ type JugaYGanaExperienceProps = {
 }
 
 export function JugaYGanaExperience({ challengeSlug, circuitMemoryLogos, circuitPuzzleLogo, circuitGame, circuitStep, onCircuitComplete }: JugaYGanaExperienceProps = {}) {
-  const initialAssignment = getChallengeAssignment({
+  const [initialAssignment] = useState(() => circuitGame ? {
+    wordSearchVariantIndex: circuitGame === "sopa" ? nextVariant("sopa", WORD_SEARCH_VARIANTS.length) : 0,
+    movieChallengeIndex: circuitGame === "pelicula" ? nextVariant("pelicula", MOVIE_CHALLENGES.length) : 0,
+    memoryVariantIndex: 0,
+  } : getChallengeAssignment({
     wordSearchVariantsCount: WORD_SEARCH_VARIANTS.length,
     memoryVariantsCount: MEMORY_VARIANTS.length,
     movieChallengesCount: MOVIE_CHALLENGES.length,
-  })
+  }))
 
   const [stage, setStage] = useState<"intro" | "play" | "form" | "done">(circuitGame ? "play" : "intro")
   const [configLoading, setConfigLoading] = useState(!circuitGame)
@@ -1020,7 +1025,7 @@ export function JugaYGanaExperience({ challengeSlug, circuitMemoryLogos, circuit
   const [wordSearchVariantIndex, setWordSearchVariantIndex] = useState(() =>
     initialAssignment.wordSearchVariantIndex
   )
-  const [wordSearchRoundSeed, setWordSearchRoundSeed] = useState(0)
+  const [wordSearchRoundSeed, setWordSearchRoundSeed] = useState(() => circuitGame === "sopa" ? Date.now() : 0)
   const [wordSelection, setWordSelection] = useState<number[]>([])
   const [foundWords, setFoundWords] = useState<string[]>([])
   const [scoredWords, setScoredWords] = useState<string[]>([])
@@ -1061,8 +1066,13 @@ export function JugaYGanaExperience({ challengeSlug, circuitMemoryLogos, circuit
   const [puzzleTimeLeft, setPuzzleTimeLeft] = useState(PUZZLE_TIME)
   const [mazePosition, setMazePosition] = useState(MAZE_START)
   const [mazeVariantIndex, setMazeVariantIndex] = useState(() =>
-    Math.floor(Math.random() * MAZE_LAYOUTS.length)
+    circuitGame === "laberinto" ? nextVariant("laberinto", MAZE_LAYOUTS.length) : Math.floor(Math.random() * MAZE_LAYOUTS.length)
   )
+  useEffect(() => {
+    if (circuitGame === "sopa") rememberVariant("sopa", WORD_SEARCH_VARIANTS.length, wordSearchVariantIndex)
+    if (circuitGame === "pelicula") rememberVariant("pelicula", MOVIE_CHALLENGES.length, movieChallengeIndex)
+    if (circuitGame === "laberinto") rememberVariant("laberinto", MAZE_LAYOUTS.length, mazeVariantIndex)
+  }, [circuitGame, wordSearchVariantIndex, movieChallengeIndex, mazeVariantIndex])
   const [mazeMoves, setMazeMoves] = useState(0)
   const [mazeTimeLeft, setMazeTimeLeft] = useState(MAZE_TIME)
 
@@ -1616,7 +1626,7 @@ export function JugaYGanaExperience({ challengeSlug, circuitMemoryLogos, circuit
 
   const resetWordSearch = () => {
     setWordSearchVariantIndex((current) =>
-      getNextDifferentIndex(current, activeWordSearchVariants.length)
+      circuitGame ? nextVariant("sopa", activeWordSearchVariants.length) : getNextDifferentIndex(current, activeWordSearchVariants.length)
     )
     setWordSearchRoundSeed((seed) => seed + 1)
     setWordSelection([])
@@ -1730,7 +1740,7 @@ export function JugaYGanaExperience({ challengeSlug, circuitMemoryLogos, circuit
 
   const resetMovieGame = () => {
     setMovieChallengeIndex((current) =>
-      getNextDifferentMovieIndex(current, MOVIE_CHALLENGES.length)
+      circuitGame ? nextVariant("pelicula", MOVIE_CHALLENGES.length) : getNextDifferentMovieIndex(current, MOVIE_CHALLENGES.length)
     )
     setGuessedLetters([])
     setWrongLetters([])
@@ -1742,7 +1752,7 @@ export function JugaYGanaExperience({ challengeSlug, circuitMemoryLogos, circuit
     if (!canPlayAnotherMovie) return
 
     setMovieChallengeIndex((current) =>
-      getNextDifferentMovieIndex(current, MOVIE_CHALLENGES.length)
+      circuitGame ? nextVariant("pelicula", MOVIE_CHALLENGES.length) : getNextDifferentMovieIndex(current, MOVIE_CHALLENGES.length)
     )
     setGuessedLetters([])
     setWrongLetters([])
@@ -1823,7 +1833,7 @@ export function JugaYGanaExperience({ challengeSlug, circuitMemoryLogos, circuit
   }
 
   const resetMazeGame = () => {
-    setMazeVariantIndex((current) => getNextDifferentIndex(current, MAZE_LAYOUTS.length))
+    setMazeVariantIndex((current) => circuitGame ? nextVariant("laberinto", MAZE_LAYOUTS.length) : getNextDifferentIndex(current, MAZE_LAYOUTS.length))
     setMazePosition(MAZE_START)
     setMazeMoves(0)
     setMazeTimeLeft(MAZE_TIME)
