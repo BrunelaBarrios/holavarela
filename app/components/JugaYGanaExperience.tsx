@@ -990,12 +990,13 @@ function ScoreCard({ label, value }: { label: string; value: string | number }) 
 type JugaYGanaExperienceProps = {
   challengeSlug?: string
   circuitStep?: number
+  circuitMemoryLogos?: PuzzleLogo[]
   circuitPuzzleLogo?: PuzzleLogo
   circuitGame?: ChallengeKey
   onCircuitComplete?: (points: number) => void
 }
 
-export function JugaYGanaExperience({ challengeSlug, circuitPuzzleLogo, circuitGame, circuitStep, onCircuitComplete }: JugaYGanaExperienceProps = {}) {
+export function JugaYGanaExperience({ challengeSlug, circuitMemoryLogos, circuitPuzzleLogo, circuitGame, circuitStep, onCircuitComplete }: JugaYGanaExperienceProps = {}) {
   const initialAssignment = getChallengeAssignment({
     wordSearchVariantsCount: WORD_SEARCH_VARIANTS.length,
     memoryVariantsCount: MEMORY_VARIANTS.length,
@@ -1027,9 +1028,15 @@ export function JugaYGanaExperience({ challengeSlug, circuitPuzzleLogo, circuitG
   const [memoryVariantIndex, setMemoryVariantIndex] = useState(() =>
     initialAssignment.memoryVariantIndex
   )
-  const [logoMemoryItems, setLogoMemoryItems] = useState<MemoryItem[]>([])
+  const [logoMemoryItems, setLogoMemoryItems] = useState<MemoryItem[]>(() =>
+    circuitGame === "memoria" && circuitMemoryLogos?.length
+      ? shuffleArray([...circuitMemoryLogos]).slice(0, MIN_LOGO_MEMORY_ITEMS).map(logo => ({
+          id: logo.id, label: logo.name, imageUrl: logo.imageUrl, sourceLabel: "Comercio",
+        }))
+      : []
+  )
   const [memoryCards, setMemoryCards] = useState<MemoryCard[]>(() =>
-    createMemoryDeck(wordsToMemoryItems(MEMORY_VARIANTS[initialAssignment.memoryVariantIndex]))
+    createMemoryDeck(logoMemoryItems.length >= 2 ? logoMemoryItems : wordsToMemoryItems(MEMORY_VARIANTS[initialAssignment.memoryVariantIndex]))
   )
   const [flippedCards, setFlippedCards] = useState<number[]>([])
   const [memoryLocked, setMemoryLocked] = useState(false)
@@ -1115,7 +1122,7 @@ export function JugaYGanaExperience({ challengeSlug, circuitPuzzleLogo, circuitG
     [memoryVariantIndex]
   )
   const hasSelectedLogoProfiles = challengeConfig.memoriaLogos.length > 0
-  const canUseLogoMemory =
+  const canUseLogoMemory = circuitGame === "memoria" ? logoMemoryItems.length >= 2 :
     challengeConfig.memoriaModo === "logos" &&
     logoMemoryItems.length >= (hasSelectedLogoProfiles ? 2 : MIN_LOGO_MEMORY_ITEMS)
   const activeMemoryItems = canUseLogoMemory
@@ -1346,6 +1353,7 @@ export function JugaYGanaExperience({ challengeSlug, circuitPuzzleLogo, circuitG
   }, [challengeSlug, circuitGame])
 
   useEffect(() => {
+    if (circuitGame) return
     if (challengeConfig.memoriaModo !== "logos") {
       setLogoMemoryItems([])
       setMemoryCards(createMemoryDeck(fallbackMemoryItems))
@@ -1442,7 +1450,7 @@ export function JugaYGanaExperience({ challengeSlug, circuitPuzzleLogo, circuitG
     return () => {
       mounted = false
     }
-  }, [challengeConfig.memoriaLogos, challengeConfig.memoriaModo, fallbackMemoryItems])
+  }, [circuitGame, challengeConfig.memoriaLogos, challengeConfig.memoriaModo, fallbackMemoryItems])
 
   useEffect(() => {
     if (stage !== "play" || activeChallenge?.key !== "sopa") return

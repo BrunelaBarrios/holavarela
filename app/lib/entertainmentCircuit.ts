@@ -18,7 +18,7 @@ export type CircuitRun = {
   expires_at: string
 }
 
-export type CircuitConfig = { title: string; active: boolean; games: CircuitGame[]; puzzle_profiles: string[]; puzzleLogos?: PuzzleLogo[] }
+export type CircuitConfig = { title: string; active: boolean; games: CircuitGame[]; puzzle_profiles: string[]; memoryLogos?: PuzzleLogo[]; puzzleLogos?: PuzzleLogo[] }
 export const DEFAULT_CIRCUIT_CONFIG: CircuitConfig = { title: 'Circuito Varela', active: true, puzzle_profiles: [], games: CIRCUIT_GAMES.map((game) => game.key) }
 export function validCircuitOrder(value: unknown): value is CircuitGame[] {
   return Array.isArray(value) && value.length === CIRCUIT_GAMES.length && new Set(value).size === value.length && value.every((key) => CIRCUIT_GAMES.some((game) => game.key === key))

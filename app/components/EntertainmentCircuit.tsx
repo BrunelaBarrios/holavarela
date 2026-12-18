@@ -1,5 +1,6 @@
 'use client'
 
+import { Play } from "lucide-react"
 import Link from "next/link"
 import dynamic from "next/dynamic"
 import { useEffect, useState } from "react"
@@ -10,6 +11,15 @@ import { CircuitRanking } from "./CircuitRanking"
 
 const Challenges = dynamic(() => import("./JugaYGanaExperience").then((module) => module.JugaYGanaExperience), { ssr: false, loading: () => <p className="p-6">Preparando juego…</p> })
 const Goal = dynamic(() => import("./GoalGameExperience").then((module) => module.GoalGameExperience), { ssr: false, loading: () => <p className="p-6">Preparando penales…</p> })
+
+const guide = {
+  sopa: ["🔤", "Encontrá las palabras ocultas.", "5 puntos por letra encontrada a tiempo, más los segundos que te sobren."],
+  memoria: ["🧠", "Encontrá los pares de logos de comercios.", "30 puntos más 1 por segundo restante y 1 por cada carácter del nombre de cada comercio."],
+  pelicula: ["🎬", "Adiviná el título letra por letra.", "40 puntos más 1 por carácter del título y 4 por cada fallo permitido que no uses."],
+  puzzle: ["🧩", "Deslizá las piezas hasta armar la imagen.", "35 puntos más el tiempo restante, 20 o 40 por dificultad y hasta 60 por usar menos movimientos."],
+  laberinto: ["🌀", "Buscá el camino hasta la salida.", "35 puntos más los segundos restantes y hasta 50 por usar menos movimientos."],
+  gol: ["⚽", "Pateá penales y superá al arquero.", "10 puntos por gol. Podés sumar hasta 1.000 puntos en esta etapa."],
+}
 
 export function EntertainmentCircuit() {
   const [config, setConfig] = useState<CircuitConfig>(DEFAULT_CIRCUIT_CONFIG)
@@ -64,10 +74,49 @@ export function EntertainmentCircuit() {
   const currentGame = games[step]
   const total = run?.scores.reduce((sum, score) => sum + score, 0) || 0
 
-  if (practiceOnly || (configReady && authenticated === false && config.active && !run)) {
-    return <GuestCircuit config={config} showRanking={configReady} />
+  const [guestStarted, setGuestStarted] = useState(false)
+  const guest = practiceOnly || authenticated === false
+  if (guestStarted && !run) return <GuestCircuit config={config} showRanking={configReady} />
+
+  if (!run) {
+    if (configError) return <div role="alert" className="p-8">{configError} <button className="underline" onClick={() => setReload(value => value + 1)}>Reintentar</button></div>
+    if (!practiceOnly && (!configReady || authenticated === null)) return <p role="status" className="p-8">Preparando juegos…</p>
+    return <main className="mx-auto max-w-5xl px-4 py-8 sm:py-10">
+      <header className="text-center">
+        <p className="text-xs font-bold uppercase tracking-[0.2em] text-indigo-700">Entretenimiento</p>
+        <h1 className="mt-2 text-4xl font-black tracking-tight text-slate-950">{config.title}</h1>
+        <p className="mt-3 text-slate-600">Sumá los puntos de los seis juegos para obtener tu puntaje final. Si omitís una etapa, suma 0.</p>
+      </header>
+      <ol className="my-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {games.map(({ key, label }, i) => {
+          const [icon, goal, points] = guide[key]
+          return <li key={key} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+            <h2 className="flex items-center gap-3 text-lg font-bold text-slate-950">
+              <span aria-hidden="true" className="grid size-10 place-items-center rounded-xl bg-indigo-50 text-2xl">{icon}</span>
+              {i + 1}. {label}
+            </h2>
+            <p className="mt-3 text-sm font-medium text-slate-800">{goal}</p>
+            <p className="mt-1 text-sm leading-5 text-slate-600">{points}</p>
+          </li>
+        })}
+      </ol>
+      <form className="flex flex-col items-center gap-3 text-center" onSubmit={event => {
+        event.preventDefault()
+        if (guest) setGuestStarted(true)
+        else void send({ action: "start", name })
+        window.scrollTo(0, 0)
+      }}>
+        {!guest && <label className="font-semibold">Nombre público<input required minLength={2} maxLength={30} value={name} onChange={event => setName(event.target.value)} className="mt-2 block rounded-xl border border-slate-300 bg-white px-4 py-3" placeholder="Tu nombre o apodo" /></label>}
+        {!config.active && <p>El circuito está pausado para nuevos intentos.</p>}
+        {error && <p role="alert" className="text-red-700">{error}</p>}
+        <button disabled={busy || (guest && !config.active)} className="flex w-full max-w-xs cursor-pointer items-center justify-center gap-3 rounded-full bg-indigo-700 py-4 text-xl font-black tracking-widest text-white shadow-lg hover:bg-indigo-800 disabled:opacity-50">
+          <Play aria-hidden="true" fill="currentColor" />{busy ? "Preparando…" : "JUGAR"}
+        </button>
+        <p className="text-sm text-slate-600">{guest ? "Jugás como invitado. Tus puntos duran hasta que salgas de la página y no se publican en el ranking." : "Tenés dos horas para completar el circuito. El ranking mensual guarda tu mejor resultado completo."}</p>
+      </form>
+      {configReady && <div className="mt-10"><CircuitRanking /></div>}
+    </main>
   }
-  if (!configReady && !configError) return <p role="status" className="p-8">Preparando juegos…</p>
 
   return <>
     <section className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
@@ -80,21 +129,13 @@ export function EntertainmentCircuit() {
         </li>)}
       </ol>
       {error && <p role="alert" className="mb-5 rounded-xl bg-amber-50 p-4 text-amber-900">{error}</p>}
-      {configError && <div role="alert" className="mb-5 rounded-xl bg-amber-50 p-4 text-amber-900">{configError}<button onClick={() => setReload((value) => value + 1)} className="ml-3 underline">Reintentar</button></div>}
-      {!run ? <div className="rounded-2xl border border-slate-200 bg-white p-6">
-        {!configReady ? <p>{configError ? "Podés ver las etapas del recorrido arriba." : "Preparando circuito…"}</p> : authenticated === null ? <p>Comprobando sesión…</p> : !authenticated ? <p>El circuito está pausado.</p> : <form onSubmit={(event) => { event.preventDefault(); void send({ action: "start", name }) }} className="flex flex-wrap items-end gap-4">
-          {!config.active && <p className="w-full text-amber-800">El circuito está pausado para nuevos intentos. Si ya habías empezado, podés retomarlo.</p>}
-          <label className="text-sm font-semibold text-slate-700">Nombre público<input required minLength={2} maxLength={30} value={name} onChange={(event) => setName(event.target.value)} className="mt-2 block rounded-xl border border-slate-300 px-4 py-3" placeholder="Tu nombre o apodo" /></label>
-          <button disabled={busy} className="rounded-xl bg-indigo-700 px-5 py-3 font-semibold text-white disabled:opacity-50">{busy ? "Preparando…" : "Empezar o retomar circuito"}</button>
-        </form>}
-        <p className="mt-5 text-xs leading-5 text-slate-500">Tenés dos horas para completar cada intento. Conservamos los juegos ya guardados si volvés a entrar. Cada gol suma 10 puntos (hasta 1.000); los otros juegos mantienen sus puntos. Omitir un desafío suma 0.</p>
-      </div> : run.completed_at ? <div className="rounded-2xl bg-indigo-950 p-7 text-white">
+      {run.completed_at ? <div className="rounded-2xl bg-indigo-950 p-7 text-white">
         <h2 className="text-2xl font-bold">¡Circuito completo, {run.nombre}!</h2><p className="my-4 text-4xl font-black">{total} puntos</p><p>Tu resultado quedó guardado. Si mejora tu marca del mes, actualiza tu lugar en el ranking.</p>
         <button onClick={() => { setRun(null); setName(run.nombre) }} className="mt-5 rounded-xl bg-white px-5 py-3 font-semibold text-indigo-950">Jugar otro circuito</button>
       </div> : <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-indigo-50 p-4 text-indigo-950"><p className="font-semibold">Juego {step + 1} de {games.length} · {currentGame?.label} · {total} puntos acumulados</p><button onClick={() => { setRun(null); setPendingScore(null) }} className="text-sm underline">Volver al inicio</button></div>}
       {run && !run.completed_at && pendingScore !== null && <div className="mt-6 rounded-2xl border border-emerald-200 bg-white p-6"><h2 className="text-xl font-bold">Juego terminado</h2><p className="mt-2 text-slate-600">{currentGame.key === "gol" ? Math.min(pendingScore, 100) * 10 : pendingScore} puntos para el circuito.</p><button disabled={busy} onClick={() => void send({ action: "step", runId: run.id, step, score: pendingScore })} className="mt-4 rounded-xl bg-indigo-700 px-5 py-3 font-semibold text-white disabled:opacity-50">{busy ? "Guardando…" : error ? "Reintentar guardado" : step === games.length - 1 ? "Guardar puntaje final" : "Guardar y jugar el siguiente"}</button></div>}
     </section>
-    {run && !run.completed_at && currentGame && pendingScore === null && (currentGame.key === "gol" ? <Goal key={`${run.id}-${step}`} config={{ ...DEFAULT_GOAL_GAME_CONFIG, activo: true }} initialRanking={[]} circuitName={run.nombre} onCircuitComplete={finishStep} /> : <Challenges key={`${run.id}-${step}`} circuitPuzzleLogo={choosePuzzleLogo(config.puzzleLogos || [], run.id)} circuitStep={step + 1} circuitGame={currentGame.key} onCircuitComplete={finishStep} />)}
+    {run && !run.completed_at && currentGame && pendingScore === null && (currentGame.key === "gol" ? <Goal key={`${run.id}-${step}`} config={{ ...DEFAULT_GOAL_GAME_CONFIG, activo: true }} initialRanking={[]} circuitName={run.nombre} onCircuitComplete={finishStep} /> : <Challenges key={`${run.id}-${step}`} circuitMemoryLogos={config.memoryLogos} circuitPuzzleLogo={choosePuzzleLogo(config.puzzleLogos || [], run.id)} circuitStep={step + 1} circuitGame={currentGame.key} onCircuitComplete={finishStep} />)}
     {configReady && <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6"><CircuitRanking key={run?.completed_at || "ranking"} /></div>}
   </>
 }
@@ -136,7 +177,7 @@ function GuestCircuit({ config, showRanking }: { config: CircuitConfig; showRank
     </section>
     {scores[game.key] === undefined && (game.key === "gol"
       ? <Goal config={{ ...DEFAULT_GOAL_GAME_CONFIG, activo: true }} initialRanking={[]} circuitName="Invitado" onCircuitComplete={finish} />
-      : <Challenges key={game.key} circuitPuzzleLogo={choosePuzzleLogo(config.puzzleLogos || [], "guest")} circuitGame={game.key} circuitStep={step + 1} onCircuitComplete={finish} />)}
+      : <Challenges key={game.key} circuitMemoryLogos={config.memoryLogos} circuitPuzzleLogo={choosePuzzleLogo(config.puzzleLogos || [], "guest")} circuitGame={game.key} circuitStep={step + 1} onCircuitComplete={finish} />)}
     {showRanking && <div className="mx-auto max-w-6xl px-4 py-8"><CircuitRanking /></div>}
   </main>
 }
