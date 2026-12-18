@@ -9,7 +9,6 @@ import {
   FileText,
   Gamepad2,
   Gift,
-  Goal,
   GraduationCap,
   LayoutDashboard,
   Mail,
@@ -186,22 +185,13 @@ export const adminNavigationItems: AdminNavigationItem[] = [
     keywords: ["campanas", "popup", "cupones"],
   },
   {
-    href: "/admin/desafios",
+    href: "/admin/entretenimiento",
     icon: Gamepad2,
-    label: "Desafíos",
-    group: "sistema",
+    label: "Entretenimiento",
+    group: "contenido",
     roles: ["superadmin"],
-    description: "Participantes, puntajes y ganadores.",
-    keywords: ["juegos", "puntajes", "ganadores"],
-  },
-  {
-    href: "/admin/juego-gol",
-    icon: Goal,
-    label: "Juego gol",
-    group: "sistema",
-    roles: ["superadmin"],
-    description: "Activacion, banner y ranking del Desafio del Gol.",
-    keywords: ["penales", "gol", "ranking", "juego"],
+    description: "Circuito de juegos, desafíos, gol y ranking mensual.",
+    keywords: ["gol", "penales", "juegos", "desafios", "ranking"],
   },
   {
     href: "/admin/radio",
@@ -237,5 +227,6 @@ export function getVisibleAdminNavigation(role: AdminRole) {
 }
 
 export function isActiveAdminRoute(pathname: string, href: string) {
+  if (href === "/admin/entretenimiento" && ["/admin/desafios", "/admin/juego-gol"].some((route) => pathname === route || pathname.startsWith(`${route}/`))) return true
   return href === "/admin" ? pathname === href : pathname.startsWith(href)
 }

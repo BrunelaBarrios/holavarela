@@ -19,6 +19,8 @@ import {
 } from "../lib/adminAuth"
 import { canAccessAdminPath } from "../lib/adminPermissions"
 
+import { EntertainmentNav } from "./components/EntertainmentNav"
+
 export default function AdminLayout({
   children,
 }: Readonly<{
@@ -372,7 +374,7 @@ export default function AdminLayout({
         ) : null}
 
         <main className="min-h-screen flex-1">
-          <div className="p-4 lg:p-8">{children}</div>
+          <div className="p-4 lg:p-8"><EntertainmentNav />{children}</div>
         </main>
       </div>
     </div>

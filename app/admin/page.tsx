@@ -129,7 +129,7 @@ const sectionCards = [
   tone: CardTone
 }[]
 
-const systemHrefs = ["/admin/sitio", "/admin/sorteos", "/admin/desafios", "/admin/radio"]
+const systemHrefs = ["/admin/sitio", "/admin/sorteos", "/admin/entretenimiento", "/admin/radio"]
 
 function getNavigationItem(href: string) {
   return adminNavigationItems.find((item) => item.href === href)

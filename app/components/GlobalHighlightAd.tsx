@@ -24,7 +24,7 @@ export function GlobalHighlightAd() {
   const [open, setOpen] = useState(false)
 
   useEffect(() => {
-    if (pathname === "/" || pathname.startsWith("/admin")) return
+    if (pathname === "/" || pathname.startsWith("/entretenimiento") || pathname.startsWith("/admin")) return
 
     let active = true
     let timeoutId: number | undefined
