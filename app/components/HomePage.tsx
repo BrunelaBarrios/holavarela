@@ -2280,6 +2280,22 @@ export function HomePage({
         </div>
       </section>
 
+        <section className="py-4 [content-visibility:auto] [contain-intrinsic-size:260px]">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+            <div style={{ background: "linear-gradient(135deg, #2e1065, #3730a3)" }} className="flex flex-col gap-5 rounded-2xl p-6 text-white sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-wider text-indigo-200">Entretenimiento</p>
+                <h2 className="mt-2 text-2xl font-black">Divertite en Varela</h2>
+                <p className="mt-2 text-sm leading-6 text-indigo-100">Elegí entre seis juegos, desde la sopa de letras hasta los penales.</p>
+              </div>
+              <Link href="/entretenimiento" className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-white px-5 py-3 text-sm font-bold text-indigo-950 hover:bg-indigo-50">
+                Ver juegos<ArrowRight className="h-5 w-5" />
+              </Link>
+            </div>
+
+          </div>
+        </section>
+
       {shouldShowGoalGame ? (
         <section className="py-4 [content-visibility:auto] [contain-intrinsic-size:260px]">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">

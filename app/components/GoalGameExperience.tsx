@@ -52,11 +52,15 @@ function pickKeeperMove(): KeeperMove {
 export function GoalGameExperience({
   config,
   initialRanking,
+  circuitName,
+  onCircuitComplete,
 }: {
   config: GoalGameConfig
+  circuitName?: string
+  onCircuitComplete?: (points: number) => void
   initialRanking: GoalGameRankingEntry[]
 }) {
-  const [name, setName] = useState("")
+  const [name, setName] = useState(circuitName || "")
   const [score, setScore] = useState(0)
   const [gameStarted, setGameStarted] = useState(false)
   const [gameOver, setGameOver] = useState(false)
@@ -76,6 +80,7 @@ export function GoalGameExperience({
   const canStart = normalizedName.length > 0 && config.activo
 
   const saveScore = async (finalScore: number) => {
+    if (onCircuitComplete) { setMessage("Partida terminada. Continuá para sumar tus goles al circuito."); return }
     setSaving(true)
     setMessage("Guardando puntaje...")
 
@@ -163,13 +168,12 @@ export function GoalGameExperience({
       <main className="min-h-screen bg-[linear-gradient(180deg,#f8fafc_0%,#ecfeff_54%,#ffffff_100%)] px-4 py-8 text-slate-950">
         <div className="mx-auto max-w-3xl">
           {/* Una navegacion completa evita fallos del router en el Worker. */}
-          {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
           <a
-            href="/"
+            href="/entretenimiento"
             className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition hover:border-sky-200 hover:text-sky-700"
           >
             <ArrowLeft className="h-4 w-4" />
-            Volver a Hola Varela
+            Volver a entretenimiento
           </a>
 
           <section className="mt-10 rounded-[28px] border border-slate-200 bg-white p-8 text-center shadow-[0_22px_55px_-36px_rgba(15,23,42,0.32)]">
@@ -192,17 +196,16 @@ export function GoalGameExperience({
     <main className="min-h-screen bg-[linear-gradient(180deg,#ecfeff_0%,#f8fafc_46%,#ffffff_100%)] px-4 py-6 text-slate-950 sm:py-8">
       <div className="mx-auto max-w-6xl">
         {/* Una navegacion completa evita fallos del router en el Worker. */}
-        {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
         <a
-          href="/"
+          href="/entretenimiento"
           className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white/90 px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm transition hover:border-sky-200 hover:text-sky-700"
         >
           <ArrowLeft className="h-4 w-4" />
-          Volver a Hola Varela
+          Volver a entretenimiento
         </a>
 
         <section className="mt-6 overflow-hidden rounded-[28px] border border-cyan-100 bg-white shadow-[0_22px_60px_-38px_rgba(8,145,178,0.55)]">
-          <div className="grid gap-0 lg:grid-cols-[minmax(0,1fr)_360px]">
+          <div className={onCircuitComplete ? "grid gap-0" : "grid gap-0 lg:grid-cols-[minmax(0,1fr)_360px]"}>
             <div className="min-w-0 overflow-hidden bg-[linear-gradient(135deg,#0f172a_0%,#075985_52%,#16a34a_100%)] p-4 text-white sm:p-8 lg:p-10">
               <div className="inline-flex rounded-full bg-white/15 px-3 py-1 text-xs font-semibold uppercase tracking-[0.18em] ring-1 ring-white/20">
                 Penal a penal
@@ -306,18 +309,18 @@ export function GoalGameExperience({
                 {gameOver ? (
                   <button
                     type="button"
-                    onClick={startGame}
+                    onClick={() => onCircuitComplete ? onCircuitComplete(score) : startGame()}
                     disabled={saving}
                     className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-emerald-400 px-5 py-4 text-base font-black text-emerald-950 transition hover:bg-emerald-300 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
                   >
                     <RotateCcw className="h-5 w-5" />
-                    Jugar otra vez
+                    {onCircuitComplete ? "Finalizar circuito" : "Jugar otra vez"}
                   </button>
                 ) : null}
               </div>
             </div>
 
-            <aside className="bg-slate-50 p-5 sm:p-8">
+            {!onCircuitComplete && <aside className="bg-slate-50 p-5 sm:p-8">
               <div className="flex items-center gap-3">
                 <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-100 text-amber-700">
                   <Trophy className="h-6 w-6" />
@@ -364,7 +367,7 @@ export function GoalGameExperience({
                   En empate queda primero quien llego antes al puntaje.
                 </p>
               </div>
-            </aside>
+            </aside>}
           </div>
         </section>
       </div>

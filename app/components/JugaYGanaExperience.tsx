@@ -12,6 +12,7 @@ import {
   Star,
   Trophy,
 } from "lucide-react"
+import type { PuzzleLogo } from "../lib/entertainmentCircuit"
 import { supabase } from "../supabase"
 import {
   type ChallengeKey,
@@ -988,18 +989,22 @@ function ScoreCard({ label, value }: { label: string; value: string | number }) 
 
 type JugaYGanaExperienceProps = {
   challengeSlug?: string
+  circuitStep?: number
+  circuitPuzzleLogo?: PuzzleLogo
+  circuitGame?: ChallengeKey
+  onCircuitComplete?: (points: number) => void
 }
 
-export function JugaYGanaExperience({ challengeSlug }: JugaYGanaExperienceProps = {}) {
+export function JugaYGanaExperience({ challengeSlug, circuitPuzzleLogo, circuitGame, circuitStep, onCircuitComplete }: JugaYGanaExperienceProps = {}) {
   const initialAssignment = getChallengeAssignment({
     wordSearchVariantsCount: WORD_SEARCH_VARIANTS.length,
     memoryVariantsCount: MEMORY_VARIANTS.length,
     movieChallengesCount: MOVIE_CHALLENGES.length,
   })
 
-  const [stage, setStage] = useState<"intro" | "play" | "form" | "done">("intro")
-  const [configLoading, setConfigLoading] = useState(true)
-  const [challengeConfig, setChallengeConfig] = useState(DEFAULT_CHALLENGE_CONFIG)
+  const [stage, setStage] = useState<"intro" | "play" | "form" | "done">(circuitGame ? "play" : "intro")
+  const [configLoading, setConfigLoading] = useState(!circuitGame)
+  const [challengeConfig, setChallengeConfig] = useState(() => circuitGame ? { ...DEFAULT_CHALLENGE_CONFIG, juegosActivos: [circuitGame] } : DEFAULT_CHALLENGE_CONFIG)
   const [activeChallengeIndex, setActiveChallengeIndex] = useState(0)
   const [completedChallenges, setCompletedChallenges] = useState<Record<ChallengeKey, boolean>>(() =>
     createChallengeStatus()
@@ -1122,11 +1127,11 @@ export function JugaYGanaExperience({ challengeSlug }: JugaYGanaExperienceProps 
   const movieChallenge = MOVIE_CHALLENGES[movieChallengeIndex]
   const activePuzzleImages = normalizePuzzleImages(challengeConfig.puzzleImagenes)
   const puzzleImages = activePuzzleImages.length > 0 ? activePuzzleImages : DEFAULT_PUZZLE_IMAGES
-  const activePuzzleImage = puzzleImages[puzzleVariantIndex % puzzleImages.length]
-  const activePuzzleName =
+  const activePuzzleImage = circuitPuzzleLogo?.imageUrl || puzzleImages[puzzleVariantIndex % puzzleImages.length]
+  const activePuzzleName = circuitPuzzleLogo?.name || (
     activePuzzleImages.length > 0
       ? `Imagen ${puzzleVariantIndex + 1}`
-      : "Imagen Hola Varela"
+      : "Imagen Hola Varela")
   const activePuzzleSize = puzzleDifficulty
     ? PUZZLE_DIFFICULTY_SIZE[puzzleDifficulty]
     : PUZZLE_DIFFICULTY_SIZE.facil
@@ -1232,6 +1237,7 @@ export function JugaYGanaExperience({ challengeSlug }: JugaYGanaExperienceProps 
     let mounted = true
 
     const loadChallengeConfig = async () => {
+      if (circuitGame) return
       const fullConfigSelect =
         "activo, juegos_activos, sopa_palabras, memoria_modo, memoria_logos, puzzle_imagenes, slug, titulo"
       const legacyConfigSelect =
@@ -1337,7 +1343,7 @@ export function JugaYGanaExperience({ challengeSlug }: JugaYGanaExperienceProps 
     return () => {
       mounted = false
     }
-  }, [challengeSlug])
+  }, [challengeSlug, circuitGame])
 
   useEffect(() => {
     if (challengeConfig.memoriaModo !== "logos") {
@@ -1751,7 +1757,7 @@ export function JugaYGanaExperience({ challengeSlug }: JugaYGanaExperienceProps 
 
   const handlePuzzleSwap = (fromIndex: number, toIndex: number) => {
     if (puzzleFinished || !puzzleDifficulty) return
-    if (fromIndex === toIndex) return
+    if (fromIndex === toIndex) { setDraggedPuzzleIndex(null); return }
 
     const nextTiles = [...puzzleTiles]
     ;[nextTiles[fromIndex], nextTiles[toIndex]] = [nextTiles[toIndex], nextTiles[fromIndex]]
@@ -1818,6 +1824,10 @@ export function JugaYGanaExperience({ challengeSlug }: JugaYGanaExperienceProps 
   }
 
   const goToNextChallenge = () => {
+    if (circuitGame && onCircuitComplete) {
+      onCircuitComplete(earnedPoints[circuitGame])
+      return
+    }
     if (activeChallengeIndex < activeChallenges.length - 1) {
       setActiveChallengeIndex((current) => current + 1)
       return
@@ -1832,6 +1842,7 @@ export function JugaYGanaExperience({ challengeSlug }: JugaYGanaExperienceProps 
   const handleSkipChallenge = () => {
     if (!activeChallenge || !canSkipActiveChallenge) return
 
+    if (circuitGame && onCircuitComplete) { onCircuitComplete(0); return }
     setSkippedChallenges((prev) => ({ ...prev, [activeChallenge.key]: true }))
     setEarnedPoints((prev) => ({ ...prev, [activeChallenge.key]: 0 }))
     goToNextChallenge()
@@ -1882,7 +1893,7 @@ export function JugaYGanaExperience({ challengeSlug }: JugaYGanaExperienceProps 
   }
 
   const handleReturnHome = () => {
-    window.location.assign("/")
+    window.location.assign("/entretenimiento")
   }
 
   if (configLoading) {
@@ -1917,7 +1928,7 @@ export function JugaYGanaExperience({ challengeSlug }: JugaYGanaExperienceProps 
               className="mt-6 inline-flex items-center justify-center gap-2 rounded-2xl bg-slate-950 px-5 py-3 text-sm font-semibold text-white transition hover:bg-sky-600"
             >
               <ArrowLeft className="h-4 w-4" />
-              Volver a Hola Varela
+              Volver a entretenimiento
             </button>
           </div>
         </div>
@@ -1948,7 +1959,7 @@ export function JugaYGanaExperience({ challengeSlug }: JugaYGanaExperienceProps 
             className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white/90 px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm transition hover:border-sky-300 hover:text-sky-700"
           >
             <ArrowLeft className="h-4 w-4" />
-            Volver a Hola Varela
+            Volver a entretenimiento
           </button>
         </div>
 
@@ -1956,13 +1967,13 @@ export function JugaYGanaExperience({ challengeSlug }: JugaYGanaExperienceProps 
           <div className={stage === "intro" ? "grid gap-0" : "grid gap-0 lg:grid-cols-[0.95fr_1.05fr]"}>
             <div className="bg-[linear-gradient(160deg,#0f172a_0%,#0b4ea2_45%,#0ea5e9_100%)] p-6 text-white sm:p-8 lg:p-10">
               <div className="inline-flex rounded-full border border-white/15 bg-white/10 px-4 py-2 text-xs font-semibold uppercase tracking-[0.24em] text-sky-100">
-                Hola Varela en eventos
+                {circuitGame ? "Circuito mensual" : "Hola Varela en eventos"}
               </div>
               <h1 className="mt-6 max-w-xl text-4xl font-semibold tracking-tight sm:text-5xl">
-                Desafíos cortos, jugá y ganá.
+                {circuitGame ? activeChallenge?.title : "Desafíos cortos, jugá y ganá."}
               </h1>
               <p className="mt-5 max-w-xl text-base leading-8 text-sky-50/90 sm:text-lg">
-                Acumula puntos y participa de ganar premios.
+                {circuitGame ? "Completá este juego y continuá al siguiente. Sus puntos se suman al resultado final." : "Acumula puntos y participa de ganar premios."}
               </p>
 
               {stage === "intro" ? (
@@ -1983,7 +1994,7 @@ export function JugaYGanaExperience({ challengeSlug }: JugaYGanaExperienceProps 
             <div className="p-6 sm:p-8 lg:p-10">
               {stage === "play" && activeChallenge?.key === "sopa" ? (
                 <WordSearchPanel
-                  challengeNumber={activeChallengeIndex + 1}
+                  challengeNumber={circuitStep ?? activeChallengeIndex + 1}
                   variantName={activeWordSearch.name}
                   grid={activeWordSearchGrid}
                   targets={activeWordSearch.targets}
@@ -2005,7 +2016,7 @@ export function JugaYGanaExperience({ challengeSlug }: JugaYGanaExperienceProps 
               ) : null}
               {stage === "play" && activeChallenge?.key === "memoria" ? (
                 <MemoryPanel
-                  challengeNumber={activeChallengeIndex + 1}
+                  challengeNumber={circuitStep ?? activeChallengeIndex + 1}
                   cards={memoryCards}
                   variantLabel={activeMemoryLabel}
                   flippedCards={flippedCards}
@@ -2021,7 +2032,7 @@ export function JugaYGanaExperience({ challengeSlug }: JugaYGanaExperienceProps 
               ) : null}
               {stage === "play" && activeChallenge?.key === "pelicula" ? (
                 <MoviePanel
-                  challengeNumber={activeChallengeIndex + 1}
+                  challengeNumber={circuitStep ?? activeChallengeIndex + 1}
                   hint={movieChallenge.hint}
                   maskedWords={maskedMovieWords}
                   guessedLetters={guessedLetters}
@@ -2041,7 +2052,7 @@ export function JugaYGanaExperience({ challengeSlug }: JugaYGanaExperienceProps 
               ) : null}
               {stage === "play" && activeChallenge?.key === "puzzle" ? (
                 <PuzzlePanel
-                  challengeNumber={activeChallengeIndex + 1}
+                  challengeNumber={circuitStep ?? activeChallengeIndex + 1}
                   variantName={activePuzzleName}
                   imageUrl={activePuzzleImage}
                   difficulty={puzzleDifficulty}
@@ -2061,7 +2072,7 @@ export function JugaYGanaExperience({ challengeSlug }: JugaYGanaExperienceProps 
               ) : null}
               {stage === "play" && activeChallenge?.key === "laberinto" ? (
                 <MazePanel
-                  challengeNumber={activeChallengeIndex + 1}
+                  challengeNumber={circuitStep ?? activeChallengeIndex + 1}
                   layout={activeMazeLayout}
                   variantNumber={(mazeVariantIndex % MAZE_LAYOUTS.length) + 1}
                   position={mazePosition}
@@ -2153,7 +2164,7 @@ function IntroPanel({
           Primero conoce Hola Varela, despues juga y suma puntos.
         </h2>
         <p className="mt-4 max-w-2xl text-base leading-8 text-slate-600">
-          Hola Varela es una web para descubrir comercios, servicios, cursos, eventos y oportunidades cerca tuyo.
+          Hola Varela es una web para descubrir comercios, servicios, eventos y oportunidades cerca tuyo.
           En esta experiencia vas a conocer la plataforma y despues vas a jugar desafios cortos para acumular puntos.
         </p>
         <div className="mt-8 grid gap-4">
@@ -2579,6 +2590,12 @@ function PuzzlePanel(props: {
   onSwapTiles: (fromIndex: number, toIndex: number) => void
   onReset: () => void
 }) {
+  const [failedImage, setFailedImage] = useState("")
+  const imageUrl = failedImage === props.imageUrl ? DEFAULT_PUZZLE_IMAGES[0] : props.imageUrl
+  const variantName = failedImage === props.imageUrl ? "Imagen Hola Varela" : props.variantName
+  const [imageShape, setImageShape] = useState({ url: "", ratio: 1 })
+  const [showGuide, setShowGuide] = useState(false)
+  const imageReady = imageShape.url === imageUrl
   return (
     <div>
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -2597,7 +2614,7 @@ function PuzzlePanel(props: {
       </div>
 
       <p className="mt-4 text-sm leading-7 text-slate-600">
-        Variante: {props.variantName}. Elige una dificultad y arrastra las piezas para reconstruir la imagen.
+        Variante: {variantName}. Elegí una dificultad. Arrastrá las piezas o tocá una y después otra para intercambiarlas. Tocá la misma pieza para desmarcarla.
       </p>
 
       {!props.difficulty ? (
@@ -2609,6 +2626,7 @@ function PuzzlePanel(props: {
             <button
               key={option.key}
               type="button"
+              disabled={!imageReady}
               onClick={() => props.onSelectDifficulty(option.key)}
               className="rounded-2xl border border-slate-200 bg-white p-5 text-left transition hover:border-sky-300 hover:bg-sky-50"
             >
@@ -2619,6 +2637,7 @@ function PuzzlePanel(props: {
         </div>
       ) : null}
 
+      <label className="mt-4 flex items-center gap-2 text-sm text-slate-600"><input type="checkbox" checked={showGuide} onChange={(event) => setShowGuide(event.target.checked)} />Mostrar guía numérica para distinguir las piezas</label>
       <div className="mt-6 grid gap-5 lg:grid-cols-[minmax(0,420px)_180px]">
         <div
           className="grid w-full max-w-[420px] gap-1 rounded-2xl border border-slate-200 bg-slate-950 p-2"
@@ -2659,19 +2678,21 @@ function PuzzlePanel(props: {
                 }}
                 disabled={!props.difficulty || props.finished}
                 aria-label={`Pieza ${tile + 1}`}
-                className={`aspect-square rounded-lg border bg-white bg-cover transition ${
+                aria-pressed={isDragging}
+                className={`relative rounded-lg border bg-white bg-cover transition ${
                   isDragging
                     ? "border-amber-300 opacity-70 ring-2 ring-amber-300"
                     : "border-white/70 opacity-100"
                 } disabled:cursor-not-allowed`}
                 style={{
-                  backgroundImage: `url("${props.imageUrl}")`,
+                  aspectRatio: imageReady ? imageShape.ratio : 1,
+                  backgroundImage: `url("${imageUrl}")`,
                   backgroundPosition: `${props.size === 1 ? 0 : (tileCol / (props.size - 1)) * 100}% ${
                     props.size === 1 ? 0 : (tileRow / (props.size - 1)) * 100
                   }%`,
                   backgroundSize: `${props.size * 100}% ${props.size * 100}%`,
                 }}
-              />
+              >{showGuide && <span aria-hidden="true" className="absolute left-1 top-1 rounded bg-slate-950/80 px-1.5 py-0.5 text-xs font-bold text-white">{tile + 1}</span>}</button>
             )
           })}
         </div>
@@ -2681,8 +2702,10 @@ function PuzzlePanel(props: {
             Referencia
           </div>
           <img
-            src={props.imageUrl}
-            alt={`Referencia ${props.variantName}`}
+            src={imageUrl}
+            onError={() => setFailedImage(props.imageUrl)}
+            onLoad={(event) => { const image = event.currentTarget; if (image.naturalHeight) setImageShape({ url: imageUrl, ratio: image.naturalWidth / image.naturalHeight }) }}
+            alt={`Referencia ${variantName}`}
             className="mt-3 aspect-square w-full rounded-2xl border border-slate-200 bg-white object-contain p-2"
           />
         </div>
@@ -2927,7 +2950,7 @@ function DonePanel(props: {
           Ahora te invitamos a conocer Hola Varela.
         </h3>
         <p className="mt-3 max-w-2xl text-sm leading-7 text-slate-600">
-          Descubre comercios, servicios, cursos, eventos y propuestas cerca tuyo en un solo lugar.
+          Descubre comercios, servicios, eventos y propuestas cerca tuyo en un solo lugar.
         </p>
         <div className="mt-5 flex flex-col gap-3 sm:flex-row">
           <button
@@ -2940,7 +2963,7 @@ function DonePanel(props: {
           </button>
           <button
             type="button"
-            onClick={() => window.location.assign("/")}
+            onClick={() => window.location.assign("/entretenimiento")}
             className="inline-flex items-center justify-center gap-2 rounded-2xl bg-slate-950 px-6 py-4 text-sm font-semibold text-white transition hover:bg-sky-600"
           >
             Ir a conocer Hola Varela
