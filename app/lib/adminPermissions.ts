@@ -2,6 +2,7 @@ import type { AdminRole } from "./adminAuth"
 
 export const SUPERADMIN_ONLY_ADMIN_PATHS = [
   "/admin/sitio",
+  "/admin/deseos-2027",
   "/admin/entretenimiento",
   "/admin/juego-gol",
   "/admin/sorteos",

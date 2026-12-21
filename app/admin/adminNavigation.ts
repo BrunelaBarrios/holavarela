@@ -8,6 +8,7 @@ import {
   CreditCard,
   FileText,
   Gamepad2,
+  Sparkles,
   Gift,
   GraduationCap,
   LayoutDashboard,
@@ -183,6 +184,15 @@ export const adminNavigationItems: AdminNavigationItem[] = [
     roles: ["superadmin"],
     description: "Campañas, participantes y cupones.",
     keywords: ["campanas", "popup", "cupones"],
+  },
+  {
+    href: "/admin/deseos-2027",
+    icon: Sparkles,
+    label: "Deseos 2027",
+    group: "contenido",
+    roles: ["superadmin"],
+    description: "Fechas, actividad y denuncias de la campaña.",
+    keywords: ["deseos", "año nuevo", "farolitos", "árbol"],
   },
   {
     href: "/admin/entretenimiento",

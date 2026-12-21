@@ -2191,6 +2191,19 @@ export function HomePage({
         </div>
       </section>
 
+      {/* Recargar el documento evita llevar scripts de analítica al espacio privado. */}
+      {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+      <a href="/deseos-2027" className="group relative block overflow-hidden bg-[#0d1433] text-white">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-5 py-6 sm:px-8">
+          <div className="relative z-10 max-w-[70%] sm:max-w-[58%]">
+            <h2 className="font-serif text-3xl tracking-tight sm:text-4xl">Un <em className="text-amber-200">2027</em> lleno de deseos</h2>
+            <p className="mt-2 text-sm text-indigo-100">Creá tu árbol o tu cielo y recibí mensajes para Año Nuevo.</p>
+          </div>
+          <Image src="/paisaje-deseos.jpg" alt="" width={360} height={264} className="pointer-events-none absolute top-0 right-0 h-full w-[40%] object-cover [mask-image:linear-gradient(to_right,transparent,black_55%)] sm:right-[17%] sm:[mask-image:linear-gradient(to_right,transparent,black_40%,black_65%,transparent)]" />
+          <span className="relative rounded-full bg-amber-200 px-5 py-3 text-sm font-bold text-indigo-950 group-hover:bg-amber-100">Crear mi espacio →</span>
+        </div>
+      </a>
+
       <section className="relative z-10 border-b border-slate-200 bg-white py-9">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <p className="text-xs font-bold uppercase tracking-[0.16em] text-blue-600">Todo en un solo lugar</p>

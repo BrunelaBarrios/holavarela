@@ -9,7 +9,7 @@ export function SiteVisitTracker() {
   const lastPath = useRef<string | null>(null)
 
   useEffect(() => {
-    const path = pathname.replace(/\/$/, "") || "/"
+    const path = pathname.startsWith("/deseos-2027/") ? "/deseos-2027/espacio" : pathname.replace(/\/$/, "") || "/"
     const isPublic = path !== "/admin" && !path.startsWith("/admin/") &&
       path !== "/api" && !path.startsWith("/api/")
     if (lastPath.current !== path) {
